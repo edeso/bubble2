@@ -174,7 +174,7 @@ dependencies {
     //implementation 'com.github.lings03:7-Zip-JBinding-4Android:2025.06.13'
     //implementation 'com.sorrowblue.sevenzipjbinding:7-Zip-JBinding-4Android:16.02-2.03'
     implementation 'com.github.edeso:7-Zip-JBinding-4Android:ndk-upgradev2-SNAPSHOT'
-    implementation 'com.github.luben:zstd-jni:1.5.7-25@aar'
+    implementation 'com.github.luben:zstd-jni:1.6.0-1@aar'
     implementation 'org.brotli:dec:0.1.2'
 
     // workaround fix 'Duplicate class kotlin.collections.jdk8.CollectionsJDK8Kt found in modules ...'
