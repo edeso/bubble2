@@ -176,7 +176,7 @@ public class AboutFragment extends Fragment implements View.OnClickListener {
                 new LibraryDescription(
                         "JP2 for Android",
                         TextUtils.concat("Open-source JPEG-2000 image encoder/decoder for Android based on OpenJPEG",
-                                getDependencyEntries("jp2-android")),
+                                getDependencyEntries("JP2ForAndroid")),
                         "BSD (2-clause) license",
                         "ThalesGroup, Keiji",
                         "https://github.com/keiji/JP2ForAndroid"
