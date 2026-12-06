@@ -44,8 +44,6 @@ public class BrowserFragment extends Fragment
         } else {
             mCurrentDir = Environment.getExternalStorageDirectory();
         }
-
-        getActivity().setTitle(R.string.menu_browser);
     }
 
     @Override
@@ -72,6 +70,7 @@ public class BrowserFragment extends Fragment
             mRefreshLayout.setEnabled(true);
         }
 
+        getActivity().setTitle(R.string.menu_browser);
         return view;
     }
 
