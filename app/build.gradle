@@ -43,16 +43,16 @@ repositories {
 }
 
 android {
-    compileSdk = 37
-    /*compileSdk {
+    //compileSdk = 37
+    compileSdk {
         version = release(37) {
             // this block and its properties are optional
             minorApiLevel = 2
             //sdkExtension = 18
         }
         //version = preview("CinnamonBun")
-    }*/
-    buildToolsVersion = "37.0.0"
+    }
+    buildToolsVersion = "38.0.0-rc1"
 
     defaultConfig {
         applicationId = "com.github.edeso.bubble2"
