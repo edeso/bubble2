@@ -11,12 +11,14 @@ import android.view.WindowInsets;
 import android.view.inputmethod.EditorInfo;
 import android.widget.ImageView;
 import android.widget.TextView;
+import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.ActionBarDrawerToggle;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.SearchView;
 import androidx.appcompat.widget.Toolbar;
+import androidx.core.graphics.Insets;
 import androidx.core.view.GravityCompat;
 import androidx.core.view.OnApplyWindowInsetsListener;
 import androidx.core.view.ViewCompat;
@@ -38,8 +40,7 @@ import com.nkanaev.comics.view.NavBGImageView;
 import com.squareup.picasso.Picasso;
 
 
-public class MainActivity extends AppCompatActivity
-        implements FragmentManager.OnBackStackChangedListener {
+public class MainActivity extends AppCompatActivity {
     private final static String STATE_CURRENT_MENU_ITEM = "STATE_CURRENT_MENU_ITEM";
     private final static String STATE_INITIAL_SCAN_RAN_ALREADY = "INITIAL_SCAN_FINISHED";
     public static String PACKAGE_NAME;
@@ -51,6 +52,14 @@ public class MainActivity extends AppCompatActivity
 
     private static boolean mInitialLibraryScanRanAlready = false;
 
+    private final FragmentManager.OnBackStackChangedListener mBackStackListener =
+            new FragmentManager.OnBackStackChangedListener() {
+                @Override
+                public void onBackStackChanged() {
+                    updateUpButtonVisibility();
+                }
+            };
+
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.setContentView(
@@ -61,7 +70,7 @@ public class MainActivity extends AppCompatActivity
 
         Toolbar toolbar = (Toolbar) findViewById(R.id.toolbar);
         setSupportActionBar(toolbar);
-        getSupportFragmentManager().addOnBackStackChangedListener(this);
+        getSupportFragmentManager().addOnBackStackChangedListener(mBackStackListener);
 
         if (Utils.isLollipopOrLater()) {
             toolbar.setElevation(8);
@@ -74,7 +83,7 @@ public class MainActivity extends AppCompatActivity
                 @Override
                 public WindowInsets onApplyWindowInsets(@NonNull View v, @NonNull WindowInsets insets) {
                     android.graphics.Insets systemBarsInsets = insets.getInsets(WindowInsets.Type.systemBars());
-                    v.setPadding(systemBarsInsets.left,systemBarsInsets.top,systemBarsInsets.right, systemBarsInsets.bottom);
+                    v.setPadding(systemBarsInsets.left, systemBarsInsets.top, systemBarsInsets.right, systemBarsInsets.bottom);
                     return insets;
                 }
             });
@@ -105,7 +114,7 @@ public class MainActivity extends AppCompatActivity
                         @Override
                         public WindowInsetsCompat onApplyWindowInsets(@NonNull View view, @NonNull WindowInsetsCompat insets) {
                             // apply to frame to position scrollbar properly
-                            view.setPadding(0,0,0,0);
+                            view.setPadding(0, 0, 0, 0);
                             return WindowInsetsCompat.CONSUMED;
                         }
                     }
@@ -113,21 +122,46 @@ public class MainActivity extends AppCompatActivity
         }
 
         mDrawerLayout = (DrawerLayout) findViewById(R.id.drawer_layout);
-        final NavBGImageView navBG = mDrawerLayout.findViewById(R.id.drawer_bg_image);
+        // reset nav drawer bg, lock/unlock for gesture navigation
         mDrawerToggle = new ActionBarDrawerToggle(
                 this, mDrawerLayout,
-                R.string.drawer_open, R.string.drawer_close){
+                R.string.drawer_open, R.string.drawer_close) {
             @Override
             public void onDrawerClosed(View drawerView) {
-                if (navBG!=null) navBG.reset();
+                if (isGestureNavEnabled(drawerView))
+                    mDrawerLayout.setDrawerLockMode(DrawerLayout.LOCK_MODE_LOCKED_CLOSED);
+
+                NavBGImageView navBG = mDrawerLayout.findViewById(R.id.drawer_bg_image);
+                if (navBG != null) navBG.reset();
+
                 super.onDrawerClosed(drawerView);
+            }
+
+            @Override
+            public void onDrawerOpened(View drawerView) {
+                if (isGestureNavEnabled(drawerView))
+                    mDrawerLayout.setDrawerLockMode(DrawerLayout.LOCK_MODE_UNLOCKED);
+
+                super.onDrawerOpened(drawerView);
             }
         };
         mDrawerLayout.setDrawerListener(mDrawerToggle);
 
+        // initially disable drawer swipe out only when gesture navigation is active
+        ViewCompat.setOnApplyWindowInsetsListener(mDrawerLayout, new OnApplyWindowInsetsListener() {
+            @Override
+            public WindowInsetsCompat onApplyWindowInsets(@NonNull View v, @NonNull WindowInsetsCompat insets) {
+                if (isGestureNavEnabled(v) && !mDrawerLayout.isDrawerOpen(GravityCompat.START))
+                    mDrawerLayout.setDrawerLockMode(DrawerLayout.LOCK_MODE_LOCKED_CLOSED);
+
+                return insets;
+            }
+        });
+
         // prevent rescan when view is rotated or activity just restarted
-        if (savedInstanceState!=null)
+        if (savedInstanceState != null)
             mInitialLibraryScanRanAlready = savedInstanceState.getBoolean(STATE_INITIAL_SCAN_RAN_ALREADY);
+        // initial library refresh
         if (!mInitialLibraryScanRanAlready) {
             Utils.cleanCacheDir();
             Scanner.getInstance().scanLibrary();
@@ -138,50 +172,41 @@ public class MainActivity extends AppCompatActivity
             setFragment(new LibraryFragment());
             mCurrentNavItem = R.id.drawer_menu_library;
             navigationView.getMenu().findItem(mCurrentNavItem).setChecked(true);
-        }
-        else {
-            onBackStackChanged();  // force-call method to ensure indicator is shown properly
+        } else {
             mCurrentNavItem = savedInstanceState.getInt(STATE_CURRENT_MENU_ITEM);
             navigationView.getMenu().findItem(mCurrentNavItem).setChecked(true);
         }
+        // ensure indicator is shown properly
+        updateUpButtonVisibility();
+
+        // handle back button, back gesture navigation
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                navigateUp();
+            }
+        });
     }
 
     @Override
     protected void onStart() {
         super.onStart();
-        /*
-        // adapt default title/subtitle views
-        // currently unused as subtitle gets clipped on bottom for some weird reason
-        Toolbar toolbar = (Toolbar) findViewById(R.id.toolbar);
-        toolbar.setTitleTextAppearance(this, R.style.TitleTextAppearance);
-        toolbar.setSubtitleTextAppearance(this, R.style.SubtitleTextAppearance);
-        try {
-            // workaround
-            final Field subtitleViewField = Toolbar.class.getDeclaredField("mSubtitleTextView");
-            subtitleViewField.setAccessible(true);
-            final TextView subtitleView = (TextView) subtitleViewField.get(toolbar);
-            subtitleView.setSingleLine(false);
-            subtitleView.setMaxLines(3);
-            //subtitleView.setHeight();
-            subtitleView.setPadding(0,0,0,Utils.dpToPx(this,1f));
-            ViewGroup.LayoutParams lp  =  subtitleView.getLayoutParams();
-            lp.height = ViewGroup.LayoutParams.WRAP_CONTENT;
-            subtitleView.setLayoutParams(lp);
-            subtitleView.setLineSpacing(Utils.unitToPx(this, TypedValue.COMPLEX_UNIT_SP, 4),1);
-        } catch (Exception e) {
-            Log.e("sbutitle","",e);
-        }
-        */
     }
 
-    public Toolbar getToolbar(){
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        getSupportFragmentManager().removeOnBackStackChangedListener(mBackStackListener);
+    }
+
+    public Toolbar getToolbar() {
         return findViewById(R.id.toolbar);
     }
 
     @Override
     public void setTitle(CharSequence title) {
         TextView titleView = findViewById(R.id.action_bar_title);
-        if (titleView!=null)
+        if (titleView != null)
             titleView.setText(title);
         else
             getSupportActionBar().setTitle(title);
@@ -189,14 +214,14 @@ public class MainActivity extends AppCompatActivity
 
     public void setSubTitle(CharSequence title) {
         TextView subtitle = (TextView) findViewById(R.id.action_bar_subtitle);
-        if (subtitle==null) {
+        if (subtitle == null) {
             getSupportActionBar().setSubtitle(title);
             return;
         }
 
-        if (title==null||title.toString().isEmpty()) {
+        if (title == null || title.toString().isEmpty()) {
             subtitle.setVisibility(View.GONE);
-            title="";
+            title = "";
         } else {
             subtitle.setVisibility(View.VISIBLE);
         }
@@ -214,7 +239,7 @@ public class MainActivity extends AppCompatActivity
         outState.putInt(STATE_CURRENT_MENU_ITEM, mCurrentNavItem);
         outState.putBoolean(STATE_INITIAL_SCAN_RAN_ALREADY, mInitialLibraryScanRanAlready);
         super.onSaveInstanceState(outState);
-        Log.d("Bundle_Activity",outState.toString());
+        Log.d("Bundle_Activity", outState.toString());
     }
 
     @Override
@@ -271,7 +296,8 @@ public class MainActivity extends AppCompatActivity
 
     private boolean popFragment() {
         FragmentManager fragmentManager = getSupportFragmentManager();
-        if (fragmentManager.getBackStackEntryCount() > 0) {
+        int count = fragmentManager.getBackStackEntryCount();
+        if (count > 0) {
             fragmentManager.popBackStack();
             return true;
         }
@@ -304,21 +330,6 @@ public class MainActivity extends AppCompatActivity
     }
 
     @Override
-    public void onBackStackChanged() {
-        mDrawerToggle.setDrawerIndicatorEnabled(getSupportFragmentManager().getBackStackEntryCount() == 0);
-    }
-
-    @Override
-    public void onBackPressed() {
-        if (!popFragment()) {
-            finish();
-        }
-        // activating it will disable back button in library browser
-        // so yeah, even if IntelliJ suggests it, keep the super call disabled
-        //super.onBackPressed();
-    }
-
-    @Override
     public boolean onSupportNavigateUp() {
         if (!popFragment()) {
             if (mDrawerLayout.isDrawerOpen(GravityCompat.START))
@@ -327,5 +338,30 @@ public class MainActivity extends AppCompatActivity
                 mDrawerLayout.openDrawer(GravityCompat.START);
         }
         return super.onSupportNavigateUp();
+    }
+
+    private void navigateUp() {
+        if (mDrawerLayout.isDrawerOpen(GravityCompat.START)) {
+            mDrawerLayout.closeDrawers();
+            return;
+        }
+
+        if (!popFragment()) {
+            finish();
+        }
+    }
+
+    private void updateUpButtonVisibility() {
+        int backStackCount = getSupportFragmentManager().getBackStackEntryCount();
+        boolean canGoBack = backStackCount > 0;
+
+        if (getSupportActionBar() != null) {
+            mDrawerToggle.setDrawerIndicatorEnabled(!canGoBack);
+        }
+    }
+
+    private static boolean isGestureNavEnabled(View v) {
+        Insets gestureInsets = ViewCompat.getRootWindowInsets(v).getInsets(WindowInsetsCompat.Type.systemGestures());
+        return gestureInsets.left > 0 || gestureInsets.right > 0;
     }
 }
