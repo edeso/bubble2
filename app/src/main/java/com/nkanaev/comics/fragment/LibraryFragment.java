@@ -279,15 +279,13 @@ public class LibraryFragment extends Fragment
         menu.findItem(item).setChecked(true);
 
         // activate show gestures switch (in debug builds only)
-        GestureOverlayLayout g = getActivity().findViewById(R.id.gesture_layout);
-        if (g != null) {
+        if (getActivity().findViewById(R.id.gesture_layout) != null) {
             MenuItem drawGesturesItem = menu.findItem(R.id.draw_gestures);
             drawGesturesItem.setVisible(true);
             // restore state
             boolean onOff = MainApplication.getPreferences().
                             getBoolean(Constants.SETTINGS_DEBUG_GESTURES, false);
             drawGesturesItem.setChecked(onOff);
-            g.setGestureVisible(onOff);
         }
     }
 

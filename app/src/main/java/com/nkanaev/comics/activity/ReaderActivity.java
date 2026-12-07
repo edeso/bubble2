@@ -11,8 +11,11 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
 import androidx.fragment.app.Fragment;
 import com.nkanaev.comics.BuildConfig;
+import com.nkanaev.comics.Constants;
+import com.nkanaev.comics.MainApplication;
 import com.nkanaev.comics.R;
 import com.nkanaev.comics.fragment.ReaderFragment;
+import com.nkanaev.comics.view.GestureOverlayLayout;
 
 import java.io.File;
 
@@ -72,6 +75,14 @@ public class ReaderActivity extends AppCompatActivity {
             actionBar.setDisplayShowCustomEnabled(true);
             actionBar.setCustomView(R.layout.action_bar_title_layout);
             actionBar.setTitle("");
+        }
+
+        // gestureoverlay is only available in debug builds
+        GestureOverlayLayout g = findViewById(R.id.gesture_layout);
+        if (g != null) {
+            boolean onOff = MainApplication.getPreferences().
+                    getBoolean(Constants.SETTINGS_DEBUG_GESTURES, false);
+            g.setGestureVisible(onOff);
         }
     }
 

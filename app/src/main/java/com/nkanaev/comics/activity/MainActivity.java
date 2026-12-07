@@ -29,6 +29,8 @@ import androidx.fragment.app.FragmentManager;
 import com.google.android.material.navigation.NavigationView;
 import com.google.android.material.navigation.NavigationView.OnNavigationItemSelectedListener;
 import com.nkanaev.comics.BuildConfig;
+import com.nkanaev.comics.Constants;
+import com.nkanaev.comics.MainApplication;
 import com.nkanaev.comics.R;
 import com.nkanaev.comics.fragment.AboutFragment;
 import com.nkanaev.comics.fragment.BrowserFragment;
@@ -36,6 +38,7 @@ import com.nkanaev.comics.fragment.LibraryFragment;
 import com.nkanaev.comics.managers.LocalCoverHandler;
 import com.nkanaev.comics.managers.Scanner;
 import com.nkanaev.comics.managers.Utils;
+import com.nkanaev.comics.view.GestureOverlayLayout;
 import com.nkanaev.comics.view.NavBGImageView;
 import com.squareup.picasso.Picasso;
 
@@ -153,6 +156,8 @@ public class MainActivity extends AppCompatActivity {
             public WindowInsetsCompat onApplyWindowInsets(@NonNull View v, @NonNull WindowInsetsCompat insets) {
                 if (isGestureNavEnabled(v) && !mDrawerLayout.isDrawerOpen(GravityCompat.START))
                     mDrawerLayout.setDrawerLockMode(DrawerLayout.LOCK_MODE_LOCKED_CLOSED);
+                else
+                    mDrawerLayout.setDrawerLockMode(DrawerLayout.LOCK_MODE_UNLOCKED);
 
                 return insets;
             }
@@ -186,6 +191,15 @@ public class MainActivity extends AppCompatActivity {
                 navigateUp();
             }
         });
+
+        // activate show gestures switch (in debug builds only)
+        GestureOverlayLayout g = findViewById(R.id.gesture_layout);
+        if (g != null) {
+            // restore state
+            boolean onOff = MainApplication.getPreferences().
+                    getBoolean(Constants.SETTINGS_DEBUG_GESTURES, false);
+            g.setGestureVisible(onOff);
+        }
     }
 
     @Override
@@ -362,6 +376,7 @@ public class MainActivity extends AppCompatActivity {
 
     private static boolean isGestureNavEnabled(View v) {
         Insets gestureInsets = ViewCompat.getRootWindowInsets(v).getInsets(WindowInsetsCompat.Type.systemGestures());
-        return gestureInsets.left > 0 || gestureInsets.right > 0;
+        // we really only need left side for the nav drawer
+        return gestureInsets.left > 0 /*|| gestureInsets.right > 0*/;
     }
 }

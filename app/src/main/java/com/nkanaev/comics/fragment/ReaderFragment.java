@@ -54,7 +54,6 @@ import com.nkanaev.comics.model.Storage;
 import com.nkanaev.comics.parsers.Parser;
 import com.nkanaev.comics.parsers.ParserFactory;
 import com.nkanaev.comics.view.CircularPathAnimation;
-import com.nkanaev.comics.view.GestureOverlayLayout;
 import com.nkanaev.comics.view.PageImageView;
 import com.squareup.picasso.MemoryPolicy;
 import com.squareup.picasso.Picasso;
@@ -317,14 +316,6 @@ public class ReaderFragment extends Fragment implements View.OnTouchListener {
                         return true;
                     }
                 });
-
-        // gestureoverlay is only available in debug builds
-        GestureOverlayLayout g = getActivity().findViewById(R.id.gesture_layout);
-        if (g != null) {
-            boolean onOff = MainApplication.getPreferences().
-                    getBoolean(Constants.SETTINGS_DEBUG_GESTURES, false);
-            g.setGestureVisible(onOff);
-        }
 
         mPageNavLayout = getActivity().findViewById(R.id.pageNavLayout);
 
